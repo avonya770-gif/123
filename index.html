@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>長輩樂活數學練習 V2</title>
+    <style>
+        /* --- 基礎設定 --- */
+        body {
+            font-family: "Microsoft JhengHei", "Heiti TC", "Noto Sans TC", sans-serif;
+            background-color: #e0e7ff; /* 柔和的藍灰色背景 */
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- 控制面板 (螢幕顯示用) --- */
+        .controls {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #4a90e2;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-right: 10px;
+        }
+
+        label {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #333;
+        }
+
+        select {
+            font-size: 1.1rem;
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background-color: #fff;
+            cursor: pointer;
+        }
+
+        button {
+            font-size: 1.1rem;
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: all 0.2s;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        button:active { transform: scale(0.96); }
+        .btn-gen { background-color: #2ecc71; } /* 綠色 */
+        .btn-ans { background-color: #3498db; } /* 藍色 */
+        .btn-print { background-color: #f39c12; } /* 橘色 */
+
+        /* --- A4 紙張模擬 --- */
+        .page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 25mm 20mm; /* 上下邊距加寬 */
+            background: white;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.8rem;
+            margin: 0 0 40px 0;
+            color: #2c3e50;
+            border-bottom: 3px solid #2c3e50;
+            padding-bottom: 15px;
+            letter-spacing: 5px;
+        }
+
+        /* --- 題目網格 --- */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* 雙欄 */
+            column-gap: 60px;
+            row-gap: 45px;
+            flex-grow: 1; /* 讓題目區佔滿剩餘空間 */
+        }
+
+        .problem {
+            font-size: 2.4rem; /* 極大字體 */
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #eee;
+            padding: 5px 10px;
+            color: #333;
+        }
+
+        /* 運算符號與數字的間距 */
+        .calc-part {
+            display: inline-block;
+            min-width: 160px; /* 固定寬度讓排版整齊 */
+            letter-spacing: 2px;
+        }
+
+        .result-area {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .equals {
+            margin-right: 15px;
+            color: #666;
+        }
+
+        /* --- 答案樣式 --- */
+        .answer {
+            color: #e74c3c; /* 紅色答案 */
+            visibility: hidden; /* 預設隱藏 */
+            width: 80px;
+            text-align: center;
+            font-family: "Courier New", monospace; /* 讓數字等寬更好看 */
+        }
+
+        .answer.show {
+            visibility: visible;
+        }
+
+        /* 頁尾資訊 */
+        .footer {
+            margin-top: auto;
+            padding-top: 40px;
+            text-align: center;
+            font-size: 1.3rem;
+            color: #7f8c8d;
+            border-top: 1px solid #eee;
+        }
+
+        /* --- 列印專用設定 (重要) --- */
+        @media print {
+            body { 
+                background: none; 
+                padding: 0; 
+                display: block;
+            }
+            .controls { display: none !important; }
+            .page { 
+                box-shadow: none; 
+                margin: 0; 
+                width: 100%;
+                height: 100%; /* 強制滿版 */
+                page-break-after: always;
+            }
+            @page {
+                size: A4;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 控制面板 -->
+    <div class="controls">
+        <div class="control-group">
+            <label for="difficulty">難度選擇：</label>
+            <select id="difficulty" onchange="generateProblems()">
+                <option value="easy">🟢 入門 (20以內加減)</option>
+                <option value="medium" selected>🔵 一般 (100以內加減)</option>
+                <option value="hard">🔴 挑戰 (混合乘法)</option>
+            </select>
+        </div>
+        <button class="btn-gen" onclick="generateProblems()">🔄 換一組題目</button>
+        <button class="btn-ans" onclick="toggleAnswers()">👁️ 顯示/隱藏答案</button>
+        <button class="btn-print" onclick="window.print()">🖨️ 列印</button>
+    </div>
+
+    <!-- A4 試卷 -->
+    <div class="page">
+        <h1 id="page-title">每日腦力活化練習</h1>
+        
+        <div class="grid" id="problem-container">
+            <!-- JS 會產生題目在這 -->
+        </div>
+
+        <div class="footer">
+            日期：_______年____月____日 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+            得分：___________ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            簽名：___________
+        </div>
+    </div>
+
+    <script>
+        const PROBLEM_COUNT = 14; // A4 滿版題數
+
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function generateProblems() {
+            const container = document.getElementById('problem-container');
+            const difficulty = document.getElementById('difficulty').value;
+            const title = document.getElementById('page-title');
+            
+            container.innerHTML = ''; // 清空
+
+            // 更新標題顯示目前難度
+            let diffText = "";
+            if(difficulty === 'easy') diffText = "(入門)";
+            else if(difficulty === 'medium') diffText = "(一般)";
+            else diffText = "(挑戰)";
+            title.innerText = `每日腦力活化練習 ${diffText}`;
+
+            for (let i = 0; i < PROBLEM_COUNT; i++) {
+                let num1, num2, operator, answer;
+
+                if (difficulty === 'easy') {
+                    // 入門：個位數運算，答案不超過 20
+                    operator = Math.random() > 0.5 ? '+' : '-';
+                    if (operator === '+') {
+                        num1 = getRandomInt(1, 10);
+                        num2 = getRandomInt(1, 9);
+                    } else {
+                        num1 = getRandomInt(5, 18);
+                        num2 = getRandomInt(1, num1); // 確保不為負
+                    }
+                } 
+                else if (difficulty === 'medium') {
+                    // 一般：兩位數運算，答案不超過 100
+                    operator = Math.random() > 0.5 ? '+' : '-';
+                    if (operator === '+') {
+                        num1 = getRandomInt(10, 80);
+                        num2 = getRandomInt(5, 99 - num1);
+                    } else {
+                        num1 = getRandomInt(20, 99);
+                        num2 = getRandomInt(10, num1 - 5); // 減數稍微大一點
+                    }
+                } 
+                else if (difficulty === 'hard') {
+                    // 挑戰：加入乘法，數字稍大
+                    // 30% 機率是乘法，70% 是加減
+                    const rand = Math.random();
+                    if (rand < 0.3) {
+                        operator = '×';
+                        num1 = getRandomInt(2, 9);
+                        num2 = getRandomInt(2, 9);
+                        answer = num1 * num2;
+                    } else {
+                        operator = rand < 0.65 ? '+' : '-';
+                        if (operator === '+') {
+                            num1 = getRandomInt(25, 150);
+                            num2 = getRandomInt(15, 200);
+                        } else {
+                            num1 = getRandomInt(50, 199);
+                            num2 = getRandomInt(20, num1 - 10);
+                        }
+                    }
+                }
+
+                // 計算答案 (如果尚未計算)
+                if (!answer) {
+                    if (operator === '+') answer = num1 + num2;
+                    else if (operator === '-') answer = num1 - num2;
+                }
+
+                // 顯示乘號修正
+                let displayOp = operator;
+                // HTML 結構
+                const div = document.createElement('div');
+                div.className = 'problem';
+                div.innerHTML = `
+                    <div class="calc-part">${num1} ${displayOp} ${num2}</div>
+                    <div class="result-area">
+                        <span class="equals">=</span>
+                        <span class="answer">${answer}</span>
+                    </div>
+                `;
+                container.appendChild(div);
+                
+                // 重置 answer 變數給下一圈用
+                answer = null; 
+            }
+            
+            // 產生新題目時，預設隱藏答案
+            const answers = document.querySelectorAll('.answer');
+            answers.forEach(ans => ans.classList.remove('show'));
+        }
+
+        function toggleAnswers() {
+            const answers = document.querySelectorAll('.answer');
+            const isHidden = !answers[0].classList.contains('show');
+            answers.forEach(ans => {
+                isHidden ? ans.classList.add('show') : ans.classList.remove('show');
+            });
+        }
+
+        // 初始執行
+        window.onload = generateProblems;
+    </script>
+</body>
+</html>
